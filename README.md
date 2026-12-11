@@ -305,7 +305,8 @@ Em vez de otimizar somente o cenario medio, o motor considera o risco operaciona
 ### 5. Qualidade e entrega
 
 - [x] Cobrir regras de dominio e motor com testes.
-- [ ] Adicionar testes de API e fluxos principais da interface.
+- [x] Adicionar testes de API e verificar a entrega dos arquivos da interface.
+- [ ] Automatizar testes dos fluxos principais da interface no navegador.
 - [x] Documentar modelo, decisoes e limitacoes do solver.
 - [x] Preparar ambiente local com Docker.
 - [x] Configurar CI.
