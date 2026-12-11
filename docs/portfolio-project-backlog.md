@@ -51,7 +51,7 @@ ja auditado entre sessoes.
 | P1.7 Dashboard da jornada de negocio | Concluido | `sales-event-project` provisiona o dashboard Grafana `Sales Business Journey`, adiciona metricas para pagamento duplicado e check-in, e documenta o smoke em `docs/business-journey-dashboard.md`. Verificacao: dashboard encontrado no Grafana local; smoke com venda aprovada, pagamento duplicado, falha de outbox e check-in em 2026-09-12; `make test`; `make lint`. | Usar esta visao local como base para o dashboard consolidado da plataforma em P4.2. |
 | P2.1 PostgreSQL na plataforma operacional | Concluido | `operational-observability-platform` tem migrations, runner, camada PostgreSQL, `.env.example`, health com banco real e e2e. PR #6 merged. Validado com `npm run check` em 2026-09-16. | Usar a base de persistencia para SLOs, incidentes e historico operacional. |
 | P2.2 IDs e logs na plataforma operacional | Concluido | Fastify gera/preserva IDs, devolve headers, adiciona `request_id`, `correlation_id`, `transaction_id` e `trace_id` aos logs, com testes unitarios/e2e. PR #7 merged. Validado com `npm run check` em 2026-09-16. | Manter os campos compativeis com Loki, Tempo e o contrato compartilhado. |
-| P3 OptiFlow deterministico | Concluido | P3.1 a P3.12 estao concluidas: formulacao, benchmarks, solver, comparacao, restricoes, historico, API, fila local, simulacao, risco, interface, Docker e CI. | Evoluir somente como novas melhorias fora do escopo original da P3. |
+| P3 OptiFlow deterministico | Parcial | Formulacao, benchmarks, solver, comparacao, restricoes, historico, API, fila local, simulacao, risco, interface, Docker e CI foram entregues. P3.11 conserva uma verificacao automatizada de interface pendente. | Automatizar e validar o fluxo principal da interface. |
 | P5.1 Documentacao final de execucao local | Concluido | `docs/portfolio-local-execution.md` consolida setup por projeto, demonstracao integrada, portas, variaveis, tempos esperados e problemas conhecidos. Validado em 2026-09-21. Evidencia: `/Users/varnerdamasceno/github-varner/evidence/p5.1-local-execution-2026-09-21`. | Usar os achados da carga validada para limpar dados historicos incompletos quando necessario. |
 | P5.2 Diagramas finais | Concluido | `docs/portfolio-architecture-diagrams.md` contem diagramas Mermaid de arquitetura, jornada observavel, dados entre projetos e fluxo do OptiFlow. Renderizado localmente em SVG e PNG em 2026-09-21. Evidencia: `/Users/varnerdamasceno/github-varner/evidence/p5.2-architecture-diagrams-2026-09-21`. | Usar os SVGs quando precisar revisar diagramas largos com zoom. |
 | P5.3 Roteiro de demo gravavel | Concluido | Ensaio tecnico completo em 2026-09-21 com venda bem-sucedida, replay de webhook, dashboards/Prometheus, export Sales -> OptiFlow e execucao HTTP do OptiFlow. Evidencia: `/Users/varnerdamasceno/github-varner/evidence/p5.3-recordable-demo-rehearsal-2026-09-21`. | Na gravacao final, usar `OPTIFLOW_API_PORT=3300` se a porta `3000` estiver ocupada e ajustar o target temporario do Prometheus. |
@@ -776,13 +776,16 @@ Criterio de aceite:
 
 Verificacao:
 
-- [x] Testes de componentes ou fluxo principal da interface.
+- [ ] Testes automatizados de componentes ou do fluxo principal da interface.
+  `test/api-server.test.js` verifica a entrega dos arquivos da interface, mas
+  nao exercita as interacoes no navegador. Os testes de API cobrem endpoints.
 - [x] Smoke manual criando ou carregando cenario e comparando resultados.
 - [x] Screenshot ou roteiro de demonstracao documentado.
 
 Status:
 
-- Concluido. A API agora serve um console local em `/` para editar JSON do
+- Implementacao concluida; verificacao automatizada da interface pendente. A API
+  serve um console local em `/` para editar JSON do
   cenario, validar, salvar, enfileirar heuristica e solver, acompanhar status e
   comparar custo, distancia, atraso, demandas atendidas e nao atendidas.
 
