@@ -34,7 +34,7 @@ Deixe abertos:
 
 - [`docs/portfolio-statistical-technical-report.md`](portfolio-statistical-technical-report.md)
 - [`docs/portfolio-statistical-research-questions.md`](portfolio-statistical-research-questions.md)
-- [`docs/golden-datasets.md`](golden-datasets.md)
+- [Referências estatísticas](testing.md#referências-estatísticas)
 - `sales-event-project/docs/analytics-export.md`
 - `operational-observability-platform/docs/slo-error-budget.md`
 
@@ -170,7 +170,7 @@ Fala sugerida:
 
 Pontos para mostrar na tela:
 
-- [`docs/reliability-decision-study.md`](reliability-decision-study.md)
+- [Confiabilidade e decisão](statistical-methods.md#confiabilidade-e-decisão)
 - [`studies/statistics/2026-10-01-stockout-risk/study.md`](../studies/statistics/2026-10-01-stockout-risk/study.md)
 - [`docs/portfolio-statistical-technical-report.md`](portfolio-statistical-technical-report.md)
 

@@ -1,4 +1,4 @@
-# Formulacao Matematica Inicial
+# Modelo matemático de entregas
 
 Este documento formaliza o planejamento deterministico de entregas do OptiFlow
 e relaciona suas equacoes ao contrato JSON e ao motor implementado. A mesma
@@ -7,11 +7,12 @@ OR-Tools CP-SAT.
 
 ## Escopo
 
-O problema inicial e planejamento deterministico de entregas com frota limitada,
+O problema é planejamento deterministico de entregas com frota limitada,
 matriz de distancia conhecida e janelas de atendimento suaves por padrao. Todos
 os dados do cenario sao conhecidos antes da execucao. Por configuracao, janelas
 de atendimento e distancia maxima da rota podem se tornar restricoes duras.
 
+O [cenário de exemplo](../data/scenarios/small-delivery.json) reúne os campos abaixo.
 O motor oferece `nearest-neighbor-capacity`, `cost-aware-greedy`,
 `exact-enumeration` e `or-tools`. As heuristicas produzem linhas de base sem prova de
 otimalidade. A enumeracao compara os planos candidatos que consegue gerar,
@@ -20,7 +21,15 @@ respeitando limites de tamanho e tempo; suas garantias estao detalhadas abaixo.
 A formulacao por sequencias abaixo descreve o problema independentemente da
 biblioteca. O adaptador `or-tools` implementa uma formulacao por circuitos,
 atribuicoes e precedencias temporais em CP-SAT, detalhada em
-[or-tools-solver.md](or-tools-solver.md).
+[guia do CP-SAT](optimization-strategies.md#or-tools).
+
+## Contrato de entrada
+
+O [validador](../src/validate-scenario.js) exige um `id` para o cenário e IDs
+únicos dentro de cada coleção. As referências de locais devem existir.
+Capacidade, demanda, tempo de serviço e `maxDistance` quando informado são
+positivos. O início da janela deve ser menor ou igual ao fim. A matriz
+precisa cobrir todos os pares de locais, inclusive a diagonal.
 
 ## Conjuntos
 
@@ -51,7 +60,7 @@ muda por veiculo e o local inicial e final `depot_v`.
 | `beta` | `costs.lateMinutePenalty` | Penalidade por minuto de atraso. |
 | `gamma` | `costs.unassignedOrderPenalty` | Penalidade por pedido nao atendido. |
 
-Na primeira versao, `dist_ij` tambem e usado como tempo de viagem. Se distancia
+Neste modelo, `dist_ij` tambem e usado como tempo de viagem. Se distancia
 e tempo forem separados no futuro, a formulacao deve introduzir outro parametro
 para tempo de viagem.
 
@@ -92,8 +101,8 @@ atendimento unico mesmo quando pedidos diferentes compartilham um local.
 
 Defina `y_vo = 1` quando `o` pertence a `R_v`, e `0` caso contrario.
 Defina `u_o = 1` quando o pedido nao e atendido, e `0` caso contrario.
-Essas variaveis binarias sao uma representacao matematica; o motor armazena
-sequencias e IDs, sem criar um modelo binario em biblioteca de solver.
+Essas variaveis binarias sao uma representacao matematica; a enumeração usa
+sequências e IDs e o CP-SAT usa variáveis inteiras e booleanas.
 
 Para uma rota, `l_v0 = depot_v`, `l_vk = loc(o_vk)` para `1 <= k <= n_v`
 e `l_v(n_v+1) = depot_v`. Os estados sao calculados por recorrencia:
@@ -249,7 +258,30 @@ ocioso sem distancia consumida.
 `constraints.requiredOrderIds` identifica pedidos para diagnostico. Atualmente
 nao impoe `u_o = 0`, nao altera pesos e nao impede que um pedido marcado fique
 sem atendimento. Nesse caso, `unassignedOrderDetails` inclui `required: true`.
-Veja [configurable-constraints.md](configurable-constraints.md).
+Os IDs devem existir no cenário e ser únicos na lista. Exemplo de trecho
+para `small-delivery-v1` com janelas rígidas e identificação de prioridade.
+
+```json
+{
+  "constraints": {
+    "hardTimeWindows": true,
+    "maxRouteDistance": false,
+    "requiredOrderIds": ["order-south"]
+  }
+}
+```
+
+Para cada pedido sem atendimento, `unassignedOrderDetails` inclui
+`orderId`, `required` e `reason`. O [diagnóstico](../src/constraints.js)
+verifica primeiro o trajeto direto. Em matrizes não métricas, um desvio
+pode ser mais curto, portanto o motivo por si só não prova inviabilidade global.
+
+| Motivo | Interpretação |
+| --- | --- |
+| `hard_time_window_unreachable` | Nenhum veículo chega diretamente a tempo. |
+| `max_route_distance_exceeded` | Nenhum veículo consegue fazer a ida e a volta diretas dentro do limite. |
+| `required_order_unassigned` | Pedido marcado ficou fora sem os motivos anteriores. |
+| `not_selected_by_strategy_or_capacity` | Outro pedido ficou de fora por capacidade, custo ou escolha da estratégia. |
 
 ## Penalidades e Restricoes Suaves
 
@@ -264,7 +296,7 @@ Com janelas duras, atraso nao e permitido para pedidos atendidos, mesmo quando
 `beta = 0`. A nao alocacao permanece permitida, inclusive para IDs marcados em
 `requiredOrderIds`.
 
-## Contrato e Garantias do Solver Atual
+## Garantias da enumeração
 
 `exact-enumeration` aceita o mesmo JSON de cenario e devolve o mesmo formato
 conceitual de plano: rotas por veiculo, paradas, pedidos nao alocados e metricas
@@ -298,11 +330,11 @@ teria distancia final 11, mas a rota `depot -> a -> b -> depot` tem distancia
 explorada e pode ser selecionada. Capacidade e janelas duras continuam sendo
 verificadas em cada insercao.
 
-A enumeracao nao usa OR-Tools. O adaptador separado `or-tools` preserva as
+A enumeracao nao usa OR-Tools. O adaptador `or-tools` preserva as
 equacoes e restricoes com escalas inteiras para dados com ate seis casas
 decimais, limites numericos explicitos e status de solucao. Suas garantias e
-precisao estao em [or-tools-solver.md](or-tools-solver.md); a comparacao das
-estrategias esta em [solver-strategies.md](solver-strategies.md).
+precisao estao em [guia do CP-SAT](optimization-strategies.md#or-tools); a comparacao das
+estrategias esta em [guia de estratégias](optimization-strategies.md).
 
 ## Mapeamento do JSON
 
@@ -326,7 +358,7 @@ estrategias esta em [solver-strategies.md](solver-strategies.md).
 | `orders[].timeWindow.endMinutes` | Define `tw_end_o`. |
 | `distanceMatrix[from][to]` | Define `dist_ij`. |
 | `constraints.hardTimeWindows` | Ativa janela de inicio de servico como restricao dura. |
-| `constraints.maxRouteDistance` | Ativa o filtro de distancia com retorno por prefixo. |
+| `constraints.maxRouteDistance` | Limita a distância da rota completa, incluindo o retorno. |
 | `constraints.requiredOrderIds` | Anota pedidos prioritarios para diagnostico, sem forcar atendimento. |
 
 ## Exemplo Calculado: `small-delivery-v1`
@@ -416,8 +448,7 @@ npm run benchmark:compare
 - Distancia e tempo de viagem usam o mesmo valor da matriz.
 - Nao ha incerteza, cancelamento, demanda aleatoria ou trafego variavel nesta
   formulacao deterministica. Simulacao e decisao orientada a risco sao camadas
-  separadas ja documentadas em [statistical-simulation.md](statistical-simulation.md)
-  e [risk-aware-decision.md](risk-aware-decision.md).
+  separadas ja documentadas em [simulação e risco](statistical-methods.md).
 - Persistencia, API, fila e interface existentes nao alteram estas equacoes.
 
 ## Evidencias e Evolucao
@@ -426,7 +457,7 @@ Os benchmarks, o adaptador por enumeracao, a comparacao e as restricoes
 configuraveis ja estao implementados. As evidencias executaveis estao em
 `test/route-planner.test.js`, `test/exact-solver.test.js` e
 `test/strategy-comparison.test.js`, com cenarios descritos em
-[benchmark-scenarios.md](benchmark-scenarios.md). Os testes do solver cobrem
+[benchmarks](optimization-strategies.md#benchmarks). Os testes do solver cobrem
 retorno intermediario acima do limite, distancia final, capacidade, janelas
 duras, desativacao do limite e rotas vazias com diagonal nao nula.
 
